@@ -1,31 +1,38 @@
-"""DataUpdateCoordinator for Swiss Water."""
-
 from __future__ import annotations
+import logging
+from datetime import timedelta
+import aiohttp
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from typing import TYPE_CHECKING, Any
+from .const import DOMAIN, BASE_URL
 
-from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.update_coordinator import (DataUpdateCoordinator,
-                                                      UpdateFailed)
+_LOGGER = logging.getLogger(__name__)
 
-from .api import (SwissWaterApiClientAuthenticationError,
-                  SwissWaterApiClientError)
+class MeteoSwissCoordinator(DataUpdateCoordinator):
+    """Coordinator to manage fetching MeteoSwiss data."""
 
-if TYPE_CHECKING:
-    from .data import SwissWaterConfigEntry
+    def __init__(self, hass, config):
+        """Initialize."""
+        super().__init__(
+            hass,
+            _LOGGER,
+            name=DOMAIN,
+            update_interval=timedelta(minutes=30),
+        )
+        self._latitude = config.get("latitude")
+        self._longitude = config.get("longitude")
 
-
-# https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
-class SwissWaterDataUpdateCoordinator(DataUpdateCoordinator):
-    """Class to manage fetching data from the API."""
-
-    config_entry: SwissWaterConfigEntry
-
-    async def _async_update_data(self) -> Any:
-        """Update data via library."""
+    async def _async_update_data(self):
+        """Fetch data from MeteoSwiss."""
+        url = (
+            f"{BASE_URL}product/weather/point/{self._latitude}_{self._longitude}.json"
+        )
         try:
-            return await self.config_entry.runtime_data.client.async_get_data()
-        except SwissWaterApiClientAuthenticationError as exception:
-            raise ConfigEntryAuthFailed(exception) from exception
-        except SwissWaterApiClientError as exception:
-            raise UpdateFailed(exception) from exception
+            async with aiohttp.ClientSession() as session:
+                async with session.get(url, timeout=10) as response:
+                    if response.status != 200:
+                        raise UpdateFailed(f"HTTP {response.status}")
+                    data = await response.json()
+                    return data
+        except Exception as err:
+            raise UpdateFailed(f"Error fetching MeteoSwiss data: {err}")

@@ -1,13 +1,9 @@
 {
-  "domain": "swisswater",
-  "name": "Swiss Water",
-  "codeowners": [
-    "@keachi"
-  ],
-  "config_flow": true,
-  "dependencies": [],
-  "documentation": "https://github.com/keachi/hass-swisswater",
-  "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/keachi/hass-swisswater/issues",
-  "version": "0.1.2"
+  "domain": "meteoswiss",
+  "name": "MeteoSwiss Weather",
+  "documentation": "https://www.meteoswiss.admin.ch/services-and-publications/service/open-data.html",
+  "requirements": ["aiohttp"],
+  "version": "1.0.0",
+  "codeowners": ["@your_github_username"],
+  "iot_class": "cloud_polling"
 }
